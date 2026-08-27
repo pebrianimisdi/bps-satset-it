@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BPS Bengkulu Selatan - Dashboard BPS SAT-SET IT</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- SheetJS (xlsx) -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- QRCodeJS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        body { background-color: #f1f5f9; font-family: 'Plus Jakarta Sans', sans-serif; overflow: hidden; }
+        .sidebar-item { transition: all 0.25s ease; }
+        .sidebar-item.active { background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); color: #ffffff; box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.3); }
+        .card-hover { transition: all 0.3s ease; }
+        .card-hover:hover { transform: translateY(-3px); box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.08), 0 10px 10px -5px rgba(0, 0, 0, 0.04); }
+        .filter-pill { transition: all 0.2s ease; }
+        .filter-pill.active-pill { background-color: #2563eb; color: white; border-color: #2563eb; box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2); }
+    </style>
+</head>
+<body class="h-screen text-slate-800 antialiased overflow-hidden">
+
+    <!-- ========================================== -->
+    <!-- 1. HALAMAN LOGIN                           -->
+    <!-- ========================================== -->
+    <div id="loginScreen" class="fixed inset-0 bg-gradient-to-br from-slate-950 via-blue-950 to-slate-900 flex justify-center items-center p-4 z-50">
+        <div class="bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border border-white/20 relative z-10">
+            <div class="bg-gradient-to-r from-blue-900 via-indigo-900 to-blue-950 text-white p-8 text-center relative">
+                <div class="w-20 h-20 bg-white rounded-2xl mx-auto flex items-center justify-center p-2.5 shadow-xl mb-4">
+                    <div class="w-full h-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white rounded-xl flex flex-col items-center justify-center font-black shadow-inner">
+                        <span class="text-base tracking-tighter">BPS</span>
+                        <span class="text-[9px] uppercase tracking-widest opacity-90">RI</span>
+                    </div>
+                </div>
+                <h2 class="text-2xl font-black tracking-tight">BPS SAT-SET IT</h2>
+                <p class="text-blue-200 text-xs mt-1 font-medium">BPS Kabupaten Bengkulu Selatan</p>
+            </div>
+
+            <form onsubmit="handleLogin(event)" class="p-8 space-y-4 text-xs">
+                <div id="loginErrorAlert" class="hidden bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3 rounded-2xl text-xs flex items-center gap-2.5">
+                    <i class="fa-solid fa-circle-exclamation text-rose-600 text-base"></i>
+                    <span id="loginErrorText" class="font-semibold">Username atau Password salah!</span>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1.5">Username / NIP *</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-user absolute left-4 top-3.5 text-slate-400"></i>
+                        <input type="text" id="loginUsername" required placeholder="admin / pegawai" class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-600 outline-none text-slate-800 font-semibold">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1.5">Password *</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-lock absolute left-4 top-3.5 text-slate-400"></i>
+                        <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-600 outline-none text-slate-800 font-semibold">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1.5">Akses Sebagai *</label>
+                    <select id="loginRole" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-600 outline-none text-slate-800 font-bold">
+                        <option value="admin">Administrator IT / BMN (Full Access)</option>
+                        <option value="pegawai">Pegawai / Staf BPS (View Monitoring)</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="w-full bg-gradient-to-r from-blue-700 to-indigo-700 hover:from-blue-800 text-white font-bold py-3.5 rounded-xl shadow-lg transition flex justify-center items-center gap-2 text-sm mt-3 cursor-pointer">
+                    <i class="fa-solid fa-right-to-bracket"></i> Masuk Sistem
+                </button>
+
+                <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-[11px] text-slate-500 space-y-1 mt-4">
+                    <p class="font-bold text-slate-700">💡 Info Akun Demo:</p>
+                    <p>• <strong>Admin:</strong> <code class="bg-white px-1.5 py-0.5 border rounded text-blue-900 font-mono">admin</code> / <code class="bg-white px-1.5 py-0.5 border rounded text-blue-900 font-mono">admin123</code></p>
+                    <p>• <strong>Pegawai:</strong> <code class="bg-white px-1.5 py-0.5 border rounded text-blue-900 font-mono">pegawai</code> / <code class="bg-white px-1.5 py-0.5 border rounded text-blue-900 font-mono">123456</code></p>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 2. APLIKASI UTAMA                          -->
+    <!-- ========================================== -->
+    <div id="mainApp" class="hidden h-screen w-screen flex flex-col md:flex-row overflow-hidden">
+        
+        <!-- Sidebar Modern -->
+        <aside class="w-full md:w-72 bg-slate-900 text-slate-300 flex-shrink-0 flex flex-col justify-between h-full shadow-2xl border-r border-slate-800 overflow-y-auto">
+            <div>
+                <div class="p-5 bg-slate-950 flex items-center justify-between border-b border-slate-800">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 bg-gradient-to-tr from-blue-600 to-indigo-600 text-white rounded-xl flex flex-col items-center justify-center font-black shadow-lg">
+                            <span class="text-sm tracking-tighter">BPS</span>
+                        </div>
+                        <div>
+                            <h1 class="font-black text-sm tracking-wider text-white">BPS SAT-SET IT</h1>
+                            <p class="text-blue-400 text-[10px] font-semibold">Bengkulu Selatan</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-4 bg-slate-900/90 border-b border-slate-800 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-2.5 overflow-hidden">
+                            <div id="userAvatar" class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold text-xs shadow-md flex-shrink-0">IT</div>
+                            <div class="overflow-hidden">
+                                <p class="text-xs font-bold text-white truncate" id="userDisplayName">Admin</p>
+                                <p class="text-[10px] text-blue-400 font-semibold truncate" id="userRoleBadge">TIM IPDTI</p>
+                            </div>
+                        </div>
+                        <button onclick="handleLogout()" title="Keluar Sistem" class="bg-rose-500/10 hover:bg-rose-600 text-rose-400 hover:text-white p-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center cursor-pointer border border-rose-500/20">
+                            <i class="fa-solid fa-right-from-bracket"></i>
+                        </button>
+                    </div>
+
+                    <button id="btnTambahAsetSidebar" onclick="openModalTambah()" class="w-full bg-blue-600 hover:bg-blue-500 text-white py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer shadow-md">
+                        <i class="fa-solid fa-plus"></i> Tambah Aset Baru
+                    </button>
+                </div>
+
+                <nav class="mt-4 px-3.5 space-y-1.5 text-xs font-bold">
+                    <a href="#" onclick="switchTab('dashboard')" id="nav-dashboard" class="sidebar-item active px-4 py-3.5 rounded-xl flex items-center gap-3.5">
+                        <i class="fa-solid fa-chart-pie text-base w-5 text-center"></i> Dashboard Monitoring
+                    </a>
+                    <a href="#" onclick="switchTab('kelola-aset')" id="nav-kelola-aset" class="sidebar-item px-4 py-3.5 rounded-xl flex items-center gap-3.5 hover:bg-slate-800 hover:text-white">
+                        <i class="fa-solid fa-boxes-stacked text-base w-5 text-center"></i> Kelola Master Data Aset
+                    </a>
+                    <a href="#" onclick="switchTab('peminjaman')" id="nav-peminjaman" class="sidebar-item px-4 py-3.5 rounded-xl flex items-center gap-3.5 hover:bg-slate-800 hover:text-white">
+                        <i class="fa-solid fa-hand-holding-box text-base w-5 text-center"></i> Mutasi & Peminjaman
+                    </a>
+                    <a href="#" onclick="switchTab('pemeliharaan')" id="nav-pemeliharaan" class="sidebar-item px-4 py-3.5 rounded-xl flex items-center gap-3.5 hover:bg-slate-800 hover:text-white">
+                        <i class="fa-solid fa-wrench text-base w-5 text-center"></i> Servis & Perbaikan
+                    </a>
+                </nav>
+            </div>
+
+            <div class="p-4 border-t border-slate-800 text-center text-[10px] text-slate-500 flex-shrink-0">
+                BPS SAT-SET IT v2.5 &bull; Bengkulu Selatan
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
+            <header class="bg-white/80 backdrop-blur-md flex-shrink-0 z-30 border-b border-slate-200 px-8 py-4 flex flex-wrap justify-between items-center gap-4 shadow-sm">
+                <div class="flex items-center gap-3.5">
+                    <h2 class="font-extrabold text-slate-900 text-lg tracking-tight" id="pageTitle">Dashboard BPS SAT-SET IT</h2>
+                    <span id="roleIndicator" class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold px-3 py-1 rounded-full flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Mode Admin Active
+                    </span>
+                </div>
+                
+                <div class="flex items-center gap-3">
+                    <label id="btnImportExcel" for="excelFileInput" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-bold cursor-pointer shadow transition flex items-center gap-2">
+                        <i class="fa-solid fa-file-excel"></i> Impor Excel
+                    </label>
+                    <input type="file" id="excelFileInput" accept=".xlsx, .xls, .csv" class="hidden" onchange="handleFileUpload(event)">
+                    
+                    <button onclick="downloadExcelExport()" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-xl text-xs font-bold shadow transition flex items-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-file-export"></i> Ekspor Excel
+                    </button>
+                </div>
+            </header>
+
+            <!-- Isi Konten Kanan -->
+            <div class="flex-1 overflow-y-auto p-8 space-y-8 max-w-7xl mx-auto w-full">
+                <!-- Alert Box -->
+                <div id="alertBox" class="hidden bg-emerald-50 border border-emerald-300 text-emerald-900 px-5 py-4 rounded-2xl flex justify-between items-center shadow-md">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-10 h-10 bg-emerald-600 text-white rounded-xl flex items-center justify-center text-lg shadow"><i class="fa-solid fa-circle-check"></i></div>
+                        <div>
+                            <strong class="font-bold text-sm" id="alertTitle">Berhasil!</strong>
+                            <p class="text-xs text-emerald-700 font-medium" id="alertDesc">Operasi sukses dilaksanakan.</p>
+                        </div>
+                    </div>
+                    <button onclick="document.getElementById('alertBox').classList.add('hidden')" class="text-emerald-700 font-bold text-base cursor-pointer">✕</button>
+                </div>
+
+                <!-- TAB 1: DASHBOARD -->
+                <div id="tab-dashboard-content" class="space-y-8">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <div class="card-hover bg-white p-6 rounded-3xl shadow-sm border border-slate-200 relative overflow-hidden flex justify-between items-center">
+                            <div class="absolute right-0 top-0 bottom-0 w-2 bg-blue-600"></div>
+                            <div>
+                                <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Aset BMN</p>
+                                <h2 class="text-3xl font-black text-slate-900 mt-1.5" id="kpiTotal">0 <span class="text-sm font-semibold text-slate-500">Unit</span></h2>
+                                <p class="text-xs text-blue-600 font-bold mt-1">Terdaftar Sistem</p>
+                            </div>
+                            <div class="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-2xl"><i class="fa-solid fa-cubes"></i></div>
+                        </div>
+
+                        <div class="card-hover bg-white p-6 rounded-3xl shadow-sm border border-slate-200 relative overflow-hidden flex justify-between items-center">
+                            <div class="absolute right-0 top-0 bottom-0 w-2 bg-emerald-500"></div>
+                            <div>
+                                <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Kondisi Baik</p>
+                                <h2 class="text-3xl font-black text-slate-900 mt-1.5" id="kpiBaik">0 <span class="text-sm font-semibold text-slate-500">Unit</span></h2>
+                                <p class="text-xs text-emerald-600 font-bold mt-1" id="kpiBaikPct">0% Siap Pakai</p>
+                            </div>
+                            <div class="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-2xl"><i class="fa-solid fa-circle-check"></i></div>
+                        </div>
+
+                        <div class="card-hover bg-white p-6 rounded-3xl shadow-sm border border-slate-200 relative overflow-hidden flex justify-between items-center">
+                            <div class="absolute right-0 top-0 bottom-0 w-2 bg-rose-500"></div>
+                            <div>
+                                <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Kondisi Rusak</p>
+                                <h2 class="text-3xl font-black text-slate-900 mt-1.5" id="kpiRusak">0 <span class="text-sm font-semibold text-slate-500">Unit</span></h2>
+                                <p class="text-xs text-rose-500 font-bold mt-1">Butuh Perbaikan</p>
+                            </div>
+                            <div class="w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center text-2xl"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                        </div>
+
+                        <div class="card-hover bg-white p-6 rounded-3xl shadow-sm border border-slate-200 relative overflow-hidden flex justify-between items-center">
+                            <div class="absolute right-0 top-0 bottom-0 w-2 bg-amber-500"></div>
+                            <div>
+                                <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Status Dipinjam</p>
+                                <h2 class="text-3xl font-black text-slate-900 mt-1.5" id="kpiPinjam">0 <span class="text-sm font-semibold text-slate-500">Unit</span></h2>
+                                <p class="text-xs text-amber-600 font-bold mt-1">Penggunaan Luar</p>
+                            </div>
+                            <div class="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-2xl"><i class="fa-solid fa-hand-holding-box"></i></div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <div class="bg-white p-7 rounded-3xl shadow-sm border border-slate-200">
+                            <h3 class="font-bold text-slate-900 text-base mb-6 flex items-center gap-2.5">
+                                <div class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><i class="fa-solid fa-chart-pie"></i></div>
+                                Persentase Kondisi Aset BMN
+                            </h3>
+                            <div class="w-64 mx-auto relative py-2"><canvas id="kondisiChart"></canvas></div>
+                        </div>
+
+                        <div class="bg-white p-7 rounded-3xl shadow-sm border border-slate-200">
+                            <h3 class="font-bold text-slate-900 text-base mb-6 flex items-center gap-2.5">
+                                <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><i class="fa-solid fa-chart-column"></i></div>
+                                Distribusi Perangkat Berdasarkan Merk
+                            </h3>
+                            <div class="h-64"><canvas id="kategoriChart"></canvas></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: KELOLA ASET -->
+                <div id="tab-kelola-aset-content" class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="p-6 border-b border-slate-100 flex flex-wrap justify-between items-center gap-4 bg-slate-50/50">
+                        <div>
+                            <h3 class="font-extrabold text-slate-900 text-base flex items-center gap-2.5">
+                                <i class="fa-solid fa-list-check text-blue-600"></i> Master Data Inventaris SAT-SET IT
+                            </h3>
+                            <p class="text-xs text-slate-500 font-medium mt-0.5">Daftar inventaris lengkap BPS Kabupaten Bengkulu Selatan</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <select id="filterSeksiDropdown" onchange="filterTable()" class="px-3.5 py-2.5 border border-slate-300 rounded-xl text-xs bg-white font-bold text-slate-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                <option value="">📁 Semua Seksi / Bagian</option>
+                                <option value="TIM IPDTI">TIM IPDTI</option>
+                                <option value="Statistik Sosial">Statistik Sosial</option>
+                                <option value="Statistik Produksi">Statistik Produksi</option>
+                                <option value="Statistik Distribusi">Statistik Distribusi</option>
+                                <option value="Nerwilis">Neraca Wilayah & Analisis</option>
+                                <option value="Subbag TU">Subbag Tata Usaha</option>
+                            </select>
+
+                            <div class="relative">
+                                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-sm"></i>
+                                <input type="text" id="tableSearch" onkeyup="filterTable()" placeholder="Cari NO BMN / Perangkat..." class="pl-10 pr-4 py-2.5 border border-slate-300 rounded-xl text-xs w-56 font-semibold shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+                            </div>
+
+                            <button id="btnTambahAsetTable" onclick="openModalTambah()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow transition flex items-center gap-2 cursor-pointer">
+                                <i class="fa-solid fa-plus"></i> Tambah Data
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- QUICK FILTER PILLS (BARU: TOMBOL FILTER CEPAT) -->
+                    <div class="px-6 py-3 bg-slate-50 border-b border-slate-100 flex flex-wrap items-center gap-2 text-xs font-bold text-slate-600">
+                        <span class="text-slate-400 mr-1"><i class="fa-solid fa-filter"></i> Filter Cepat:</span>
+                        <button onclick="setQuickFilter('semua')" id="pill-semua" class="filter-pill active-pill px-3.5 py-1.5 rounded-full border border-slate-200 bg-white cursor-pointer shadow-xs">Semua Aset</button>
+                        <button onclick="setQuickFilter('baik')" id="pill-baik" class="filter-pill px-3.5 py-1.5 rounded-full border border-slate-200 bg-white cursor-pointer shadow-xs">Kondisi Baik</button>
+                        <button onclick="setQuickFilter('rusak')" id="pill-rusak" class="filter-pill px-3.5 py-1.5 rounded-full border border-slate-200 bg-white cursor-pointer shadow-xs">Perlu Perbaikan</button>
+                        <button onclick="setQuickFilter('dipinjam')" id="pill-dipinjam" class="filter-pill px-3.5 py-1.5 rounded-full border border-slate-200 bg-white cursor-pointer shadow-xs">Sedang Dipinjam</button>
+                    </div>
+
+                    <div class="overflow-x-auto w-full">
+                        <table class="w-full text-left text-xs text-slate-600 table-fixed min-w-[850px]">
+                            <thead class="bg-slate-100 text-slate-700 uppercase font-black tracking-wider border-b border-slate-200">
+                                <tr>
+                                    <th class="py-3.5 px-4 w-12 text-center">No</th>
+                                    <th class="py-3.5 px-4 w-32">NO BMN</th>
+                                    <th class="py-3.5 px-4 w-36">Nama Perangkat</th>
+                                    <th class="py-3.5 px-4 w-32">Jenis Barang</th>
+                                    <th class="py-3.5 px-4 w-28">Merk</th>
+                                    <th class="py-3.5 px-4 w-32">Lokasi Aset</th>
+                                    <th class="py-3.5 px-4 w-36">Seksi / PJ</th>
+                                    <th class="py-3.5 px-4 w-28 text-center">Kondisi</th>
+                                    <th class="py-3.5 px-4 w-24 text-center">Status</th>
+                                    <th class="py-3.5 px-4 w-28 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="assetTableBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB 3: PEMINJAMAN -->
+                <div id="tab-peminjaman-content" class="hidden bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="p-6 border-b border-slate-100 bg-amber-50/40 flex justify-between items-center">
+                        <div>
+                            <h3 class="font-extrabold text-slate-900 text-base flex items-center gap-2.5">
+                                <i class="fa-solid fa-hand-holding-box text-amber-600"></i> Daftar Barang Dipinjam & Peringatan Tenggat
+                            </h3>
+                            <p class="text-xs text-slate-500 font-medium mt-0.5">Sistem otomatis mendeteksi keterlambatan pengembalian aset BMN</p>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto w-full">
+                        <table class="w-full text-left text-xs text-slate-600 table-fixed min-w-[750px]">
+                            <thead class="bg-slate-100 text-slate-700 uppercase font-black tracking-wider border-b border-slate-200">
+                                <tr>
+                                    <th class="py-3.5 px-4 w-12 text-center">No</th>
+                                    <th class="py-3.5 px-4 w-36">NO BMN</th>
+                                    <th class="py-3.5 px-4 w-40">Nama Perangkat</th>
+                                    <th class="py-3.5 px-4 w-40">Peminjam / Seksi</th>
+                                    <th class="py-3.5 px-4 w-48">Periode Peminjaman</th>
+                                    <th class="py-3.5 px-4 w-36 text-center">Status & Keterlambatan</th>
+                                </tr>
+                            </thead>
+                            <tbody id="peminjamanTableBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB 4: PEMELIHARAAN -->
+                <div id="tab-pemeliharaan-content" class="hidden bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="p-6 border-b border-slate-100 bg-rose-50/40 flex justify-between items-center">
+                        <div>
+                            <h3 class="font-extrabold text-slate-900 text-base flex items-center gap-2.5">
+                                <i class="fa-solid fa-wrench text-rose-600"></i> Daftar Aset Butuh Servis & Pemeliharaan
+                            </h3>
+                            <p class="text-xs text-slate-500 font-medium mt-0.5">Daftar barang dengan kondisi Rusak Ringan / Rusak Berat</p>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto w-full">
+                        <table class="w-full text-left text-xs text-slate-600 table-fixed min-w-[750px]">
+                            <thead class="bg-slate-100 text-slate-700 uppercase font-black tracking-wider border-b border-slate-200">
+                                <tr>
+                                    <th class="py-3.5 px-4 w-12 text-center">No</th>
+                                    <th class="py-3.5 px-4 w-36">NO BMN</th>
+                                    <th class="py-3.5 px-4 w-40">Nama Perangkat</th>
+                                    <th class="py-3.5 px-4 w-40">Jenis / Merk</th>
+                                    <th class="py-3.5 px-4 w-40">Seksi / Pengguna</th>
+                                    <th class="py-3.5 px-4 w-32 text-center">Kondisi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pemeliharaanTableBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL FORM TAMBAH / EDIT ASET -->
+    <div id="assetModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm flex justify-center items-center p-4 z-50">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden border border-slate-100">
+            <div class="bg-slate-900 text-white px-7 py-5 flex justify-between items-center">
+                <h3 class="font-black text-sm flex items-center gap-2.5" id="modalTitle">
+                    <i class="fa-solid fa-pen-to-square text-blue-400"></i> Tambah Aset BMN Baru
+                </h3>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-white font-bold text-base cursor-pointer">✕</button>
+            </div>
+            
+            <form id="assetForm" onsubmit="saveAsset(event)" class="p-7 space-y-4 text-xs">
+                <input type="hidden" id="editIndex" value="-1">
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1.5">NO BMN *</label>
+                        <input type="text" id="formNup" required placeholder="Contoh: 3.10.01.02.001-099" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-600 outline-none font-semibold">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1.5">Merk *</label>
+                        <input type="text" id="formKategori" required placeholder="Contoh: Lenovo, Honda" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-600 outline-none font-semibold">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1.5">Nama Perangkat *</label>
+                    <input type="text" id="formNamaPerangkat" placeholder="Contoh: Laptop Sensus 01" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-600 outline-none font-semibold">
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1.5">Jenis Barang / Kategori *</label>
+                    <input type="text" id="formNama" required placeholder="Contoh: Laptop / PC, Sepeda Motor" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-600 outline-none font-semibold">
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1.5">Lokasi Aset *</label>
+                        <input type="text" id="formLokasi" required placeholder="Contoh: Ruang IPDTI" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-600 outline-none font-semibold">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1.5">Seksi / Penanggung Jawab *</label>
+                        <input type="text" id="formSeksi" required placeholder="Contoh: TIM IPDTI / Rahmat" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-600 outline-none font-semibold">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1.5">Kondisi Barang *</label>
+                        <select id="formKondisi" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-600 outline-none font-bold">
+                            <option value="Baik">Baik</option>
+                            <option value="Rusak Ringan">Rusak Ringan</option>
+                            <option value="Rusak Berat">Rusak Berat</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1.5">Status Penggunaan *</label>
+                        <select id="formStatus" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-600 outline-none font-bold">
+                            <option value="Kantor">Kantor (Tersedia)</option>
+                            <option value="Dipinjam">Dipinjam (Luar)</option>
+                            <option value="Gudang">Gudang / Penghapusan</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Input Tanggal Peminjaman -->
+                <div class="grid grid-cols-2 gap-4 bg-amber-50/70 p-4 rounded-2xl border border-amber-200">
+                    <div>
+                        <label class="block font-bold text-amber-900 mb-1.5">📅 Tanggal Mulai Pinjam</label>
+                        <input type="date" id="formTglPinjam" class="w-full px-3 py-2 bg-white border border-amber-300 rounded-xl outline-none font-semibold text-slate-800">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-amber-900 mb-1.5">⏳ Tenggat Pengembalian</label>
+                        <input type="date" id="formTglKembali" class="w-full px-3 py-2 bg-white border border-amber-300 rounded-xl outline-none font-semibold text-slate-800">
+                    </div>
+                </div>
+
+                <div class="pt-4 flex justify-end gap-3 border-t border-slate-100">
+                    <button type="button" onclick="closeModal()" class="px-5 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-xl transition cursor-pointer">Batal</button>
+                    <button type="submit" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow transition cursor-pointer">Simpan Data</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL QR CODE -->
+    <div id="qrModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm flex justify-center items-center p-4 z-50">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden text-center p-7 space-y-4 border border-slate-100">
+            <h3 class="font-black text-slate-900 text-base">Label QR Code SAT-SET IT</h3>
+            <p class="text-xs text-slate-500 font-medium">BPS Kabupaten Bengkulu Selatan</p>
+            <div class="flex justify-center my-4 bg-slate-50 p-5 rounded-2xl border border-slate-200 shadow-inner"><div id="qrcode"></div></div>
+            <p class="text-xs font-mono font-black text-blue-900 bg-blue-50 py-1.5 rounded-lg border border-blue-100" id="qrNupText"></p>
+            <p class="text-xs font-bold text-slate-700" id="qrNamaText"></p>
+            <div class="flex gap-2.5 pt-2">
+                <button onclick="document.getElementById('qrModal').classList.add('hidden')" class="w-1/2 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold rounded-xl cursor-pointer">Tutup</button>
+                <button onclick="window.print()" class="w-1/2 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow cursor-pointer"><i class="fa-solid fa-print"></i> Cetak</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- HELPDESK FLOATING BUTTON -->
+    <div class="fixed bottom-6 right-6 z-40 flex flex-col items-end gap-2.5">
+        <span class="bg-slate-900 text-white text-[11px] font-bold px-3.5 py-1.5 rounded-2xl shadow-xl animate-bounce border border-slate-700">Butuh Bantuan IT? 💬</span>
+        <button onclick="toggleHelpdeskModal()" class="w-14 h-14 bg-gradient-to-tr from-blue-600 to-indigo-600 hover:from-blue-700 text-white rounded-full shadow-2xl flex items-center justify-center text-2xl transition transform hover:scale-110 cursor-pointer ring-4 ring-blue-400/30">
+            <i class="fa-solid fa-headset"></i>
+        </button>
+    </div>
+
+    <!-- HELPDESK MODAL DENGAN 2 ADMIN -->
+    <div id="helpdeskModal" class="hidden fixed bottom-24 right-6 w-80 bg-white rounded-3xl shadow-2xl border border-slate-200 z-50 overflow-hidden">
+        <div class="bg-gradient-to-r from-blue-900 to-indigo-900 text-white p-5 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-white/10 rounded-2xl flex items-center justify-center text-lg shadow"><i class="fa-solid fa-headset text-blue-300"></i></div>
+                <div>
+                    <h4 class="font-extrabold text-xs">Helpdesk TIM IPDTI</h4>
+                    <p class="text-[10px] text-blue-200 font-medium">Pilih Petugas Bantuan</p>
+                </div>
+            </div>
+            <button onclick="toggleHelpdeskModal()" class="text-blue-200 hover:text-white font-bold text-base cursor-pointer">✕</button>
+        </div>
+        
+        <div class="p-5 space-y-3 text-xs">
+            <p class="font-bold text-slate-700 text-[11px] border-b pb-1 flex items-center gap-1.5">
+                <i class="fa-solid fa-user-shield text-blue-600"></i> Kontak 2 Admin Helpdesk:
+            </p>
+
+            <a href="https://wa.me/6287769218906?text=Halo%20Kak%20Pebri,%20saya%20butuh%20bantuan%20terkait%20aset%20IT" target="_blank" class="flex items-center justify-between p-2.5 bg-emerald-50 hover:bg-emerald-100 rounded-xl text-emerald-900 transition border border-emerald-200/60 shadow-sm">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 bg-emerald-600 text-white rounded-lg flex items-center justify-center shadow"><i class="fa-brands fa-whatsapp text-base"></i></div>
+                    <div>
+                        <p class="font-extrabold text-[11px]">Pebriani.</p>
+                        <p class="text-[10px] text-emerald-700 font-semibold">Admin IPDTI</p>
+                    </div>
+                </div>
+                <i class="fa-solid fa-arrow-up-right-from-square text-xs text-emerald-600"></i>
+            </a>
+
+            <a href="https://wa.me/6287794407551?text=Halo%20Admin,%20saya%20butuh%20bantuan%20terkait%20aset%20IT" target="_blank" class="flex items-center justify-between p-2.5 bg-emerald-50 hover:bg-emerald-100 rounded-xl text-emerald-900 transition border border-emerald-200/60 shadow-sm">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 bg-emerald-600 text-white rounded-lg flex items-center justify-center shadow"><i class="fa-brands fa-whatsapp text-base"></i></div>
+                    <div>
+                        <p class="font-extrabold text-[11px]">Ammar / Admin II</p>
+                        <p class="text-[10px] text-emerald-700 font-semibold">Dukungan Teknis & Mutasi</p>
+                    </div>
+                </div>
+                <i class="fa-solid fa-arrow-up-right-from-square text-xs text-emerald-600"></i>
+            </a>
+
+            <div class="space-y-1.5 text-[11px] text-slate-600 pt-2 border-t font-medium">
+                <div class="flex items-center gap-2"><i class="fa-solid fa-location-dot text-slate-400 w-4"></i><span>Lokasi: <strong>Ruang TIM IPDTI</strong></span></div>
+                <div class="flex items-center gap-2"><i class="fa-solid fa-clock text-slate-400 w-4"></i><span>Jam Kerja: <strong>08.00 - 16.00 WIB</strong></span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT SYSTEM LOGIC -->
+    <script>
+        let currentUser = null;
+        let kondisiChartObj = null;
+        let kategoriChartObj = null;
+        let activeQuickFilter = 'semua'; // State quick filter aktif
+
+        const defaultAssetData = [
+            { nup: '3.10.01.02.001-042', namaPerangkat: 'Laptop Sensus 01', nama: 'Laptop / PC', kategori: 'Lenovo ThinkPad', lokasi: 'Ruang IPDTI', seksi: 'TIM IPDTI / Rahmat H.', kondisi: 'Baik', status: 'Dipinjam', tanggalPinjam: '2026-06-01', tenggatKembali: '2026-06-30' },
+            { nup: '3.02.01.01.003-002', namaPerangkat: 'Motor Lapangan Wil. 1', nama: 'Sepeda Motor', kategori: 'Honda', lokasi: 'Gudang / Parkir', seksi: 'TIM IPDTI / Lapangan', kondisi: 'Baik', status: 'Kantor', tanggalPinjam: '', tenggatKembali: '' },
+            { nup: '3.05.01.04.002-015', namaPerangkat: 'Printer Operasional', nama: 'Printer InkTank', kategori: 'Epson', lokasi: 'Ruang IPDTI', seksi: 'Statistik Sosial / Maya S.', kondisi: 'Rusak Ringan', status: 'Kantor', tanggalPinjam: '', tenggatKembali: '' }
+        ];
+
+        let assetData = JSON.parse(localStorage.getItem('satset_assetData')) || defaultAssetData;
+
+        function saveAssetDataToStorage() {
+            localStorage.setItem('satset_assetData', JSON.stringify(assetData));
+        }
+
+        function toggleHelpdeskModal() {
+            document.getElementById('helpdeskModal').classList.toggle('hidden');
+        }
+
+        function handleLogin(event) {
+            event.preventDefault();
+            const u = document.getElementById('loginUsername').value.trim();
+            const p = document.getElementById('loginPassword').value.trim();
+            const r = document.getElementById('loginRole').value;
+
+            if (u === 'admin' && p === 'admin123') {
+                currentUser = { name: 'Admin SAT-SET IT', role: 'admin', badge: 'TIM IPDTI', avatar: 'IT' };
+            } else if (u === 'pegawai' && p === '123456') {
+                currentUser = { name: 'Staf BPS', role: 'pegawai', badge: 'Staf Lapangan', avatar: 'ST' };
+            } else if (u !== '' && p !== '') {
+                currentUser = { name: u.toUpperCase(), role: r, badge: r === 'admin' ? 'TIM IPDTI' : 'Staf BPS', avatar: u.substring(0, 2).toUpperCase() };
+            } else {
+                document.getElementById('loginErrorAlert').classList.remove('hidden');
+                return;
+            }
+
+            localStorage.setItem('satset_user', JSON.stringify(currentUser));
+            document.getElementById('loginErrorAlert').classList.add('hidden');
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('mainApp').classList.remove('hidden');
+            applyUserPermissions();
+            refreshDashboard();
+        }
+
+        function handleLogout() {
+            localStorage.removeItem('satset_user');
+            currentUser = null;
+            document.getElementById('mainApp').classList.add('hidden');
+            document.getElementById('loginScreen').classList.remove('hidden');
+            document.getElementById('loginUsername').value = '';
+            document.getElementById('loginPassword').value = '';
+        }
+
+        function checkAutoLogin() {
+            const savedUser = localStorage.getItem('satset_user');
+            if (savedUser) {
+                currentUser = JSON.parse(savedUser);
+                document.getElementById('loginScreen').classList.add('hidden');
+                document.getElementById('mainApp').classList.remove('hidden');
+                applyUserPermissions();
+                refreshDashboard();
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', checkAutoLogin);
+
+        function applyUserPermissions() {
+            document.getElementById('userDisplayName').innerText = currentUser.name;
+            document.getElementById('userRoleBadge').innerText = currentUser.badge;
+            document.getElementById('userAvatar').innerText = currentUser.avatar;
+
+            if (currentUser.role === 'admin') {
+                document.getElementById('roleIndicator').innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Mode Admin Active`;
+                document.getElementById('roleIndicator').className = "bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold px-3 py-1 rounded-full flex items-center gap-1.5";
+                document.getElementById('btnTambahAsetSidebar').classList.remove('hidden');
+                document.getElementById('btnImportExcel').classList.remove('hidden');
+            } else {
+                document.getElementById('roleIndicator').innerHTML = `<span class="w-2 h-2 rounded-full bg-blue-500"></span> Mode Staf (View Only)`;
+                document.getElementById('roleIndicator').className = "bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold px-3 py-1 rounded-full flex items-center gap-1.5";
+                document.getElementById('btnTambahAsetSidebar').classList.add('hidden');
+                document.getElementById('btnImportExcel').classList.add('hidden');
+            }
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.sidebar-item').forEach(el => el.classList.remove('active'));
+            document.getElementById('nav-' + tabName).classList.add('active');
+
+            document.getElementById('tab-dashboard-content').classList.add('hidden');
+            document.getElementById('tab-kelola-aset-content').classList.add('hidden');
+            document.getElementById('tab-peminjaman-content').classList.add('hidden');
+            document.getElementById('tab-pemeliharaan-content').classList.add('hidden');
+
+            if (tabName === 'dashboard') {
+                document.getElementById('tab-dashboard-content').classList.remove('hidden');
+                document.getElementById('tab-kelola-aset-content').classList.remove('hidden');
+                document.getElementById('pageTitle').innerText = 'Dashboard BPS SAT-SET IT';
+            } else if (tabName === 'kelola-aset') {
+                document.getElementById('tab-kelola-aset-content').classList.remove('hidden');
+                document.getElementById('pageTitle').innerText = 'Master Data Inventaris SAT-SET IT';
+            } else if (tabName === 'peminjaman') {
+                document.getElementById('tab-peminjaman-content').classList.remove('hidden');
+                document.getElementById('pageTitle').innerText = 'Mutasi & Peminjaman Aset';
+            } else if (tabName === 'pemeliharaan') {
+                document.getElementById('tab-pemeliharaan-content').classList.remove('hidden');
+                document.getElementById('pageTitle').innerText = 'Servis & Pemeliharaan Aset';
+            }
+            renderSubTables();
+        }
+
+        function refreshDashboard() {
+            let baik = 0, rusakRingan = 0, rusakBerat = 0, dipinjam = 0;
+            let kategoriMap = {};
+
+            assetData.forEach(item => {
+                const k = (item.kondisi || '').toLowerCase();
+                if (k.includes('ringan')) rusakRingan++;
+                else if (k.includes('berat') || k.includes('rusak')) rusakBerat++;
+                else baik++;
+
+                if ((item.status || '').toLowerCase().includes('pinjam')) dipinjam++;
+
+                const cat = item.kategori || 'Lainnya';
+                kategoriMap[cat] = (kategoriMap[cat] || 0) + 1;
+            });
+
+            const total = assetData.length;
+            document.getElementById('kpiTotal').innerHTML = `${total.toLocaleString()} <span class="text-sm font-semibold text-slate-500">Unit</span>`;
+            document.getElementById('kpiBaik').innerHTML = `${baik.toLocaleString()} <span class="text-sm font-semibold text-slate-500">Unit</span>`;
+            document.getElementById('kpiRusak').innerHTML = `${(rusakRingan + rusakBerat).toLocaleString()} <span class="text-sm font-semibold text-slate-500">Unit</span>`;
+            document.getElementById('kpiPinjam').innerHTML = `${dipinjam.toLocaleString()} <span class="text-sm font-semibold text-slate-500">Unit</span>`;
+            document.getElementById('kpiBaikPct').innerText = `${total > 0 ? ((baik / total) * 100).toFixed(1) : 0}% Siap Pakai`;
+
+            renderCharts(baik, rusakRingan, rusakBerat, kategoriMap);
+            filterTable();
+            renderSubTables();
+        }
+
+        function renderCharts(baikCount, rusakRinganCount, rusakBeratCount, kategoriCounts) {
+            const ctx1 = document.getElementById('kondisiChart').getContext('2d');
+            if (kondisiChartObj) kondisiChartObj.destroy();
+            kondisiChartObj = new Chart(ctx1, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Baik', 'Rusak Ringan', 'Rusak Berat'],
+                    datasets: [{ data: [baikCount, rusakRinganCount, rusakBeratCount], backgroundColor: ['#10B981', '#F59E0B', '#EF4444'], borderWidth: 3, borderColor: '#ffffff' }]
+                },
+                options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { font: { weight: 'bold', size: 11 } } } } }
+            });
+
+            const ctx2 = document.getElementById('kategoriChart').getContext('2d');
+            if (kategoriChartObj) kategoriChartObj.destroy();
+            kategoriChartObj = new Chart(ctx2, {
+                type: 'bar',
+                data: { labels: Object.keys(kategoriCounts), datasets: [{ label: 'Jumlah Unit', data: Object.values(kategoriCounts), backgroundColor: '#2563EB', borderRadius: 8 }] },
+                options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { grid: { display: false } } } }
+            });
+        }
+
+        function renderTable(list) {
+            const tbody = document.getElementById('assetTableBody');
+            tbody.innerHTML = '';
+            
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="10" class="text-center py-10 text-slate-400 font-bold">Tidak ada data aset yang cocok dengan filter.</td></tr>`;
+                return;
+            }
+
+            list.forEach((item, index) => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 transition border-b border-slate-100";
+                
+                let actionButtons = `<button onclick="generateQR('${item.nup}', '${item.namaPerangkat || item.nama}')" title="QR Label" class="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg cursor-pointer shadow-sm"><i class="fa-solid fa-qrcode"></i></button>`;
+                if (currentUser && currentUser.role === 'admin') {
+                    const originalIndex = assetData.indexOf(item);
+                    actionButtons += `
+                        <button onclick="openModalEdit(${originalIndex})" title="Edit" class="p-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-lg cursor-pointer shadow-sm"><i class="fa-solid fa-pen"></i></button>
+                        <button onclick="deleteAsset(${originalIndex})" title="Hapus" class="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg cursor-pointer shadow-sm"><i class="fa-solid fa-trash"></i></button>
+                    `;
+                }
+
+                tr.innerHTML = `
+                    <td class="py-3 px-4 font-bold text-slate-500 text-center">${index + 1}</td>
+                    <td class="py-3 px-4 font-mono text-blue-900 font-extrabold truncate" title="${item.nup}">${item.nup}</td>
+                    <td class="py-3 px-4 font-bold text-slate-900 truncate" title="${item.namaPerangkat || '-'}">${item.namaPerangkat || '-'}</td>
+                    <td class="py-3 px-4 font-medium text-slate-700 truncate" title="${item.nama}">${item.nama}</td>
+                    <td class="py-3 px-4 truncate"><span class="bg-blue-50 text-blue-700 px-2 py-0.5 rounded-md font-bold text-[10px] border border-blue-100">${item.kategori}</span></td>
+                    <td class="py-3 px-4 font-medium text-slate-700 truncate" title="${item.lokasi || '-'}">${item.lokasi || '-'}</td>
+                    <td class="py-3 px-4 font-medium text-slate-700 truncate" title="${item.seksi}">${item.seksi}</td>
+                    <td class="py-3 px-4 text-center"><span class="${item.kondisi.toLowerCase().includes('baik') ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : (item.kondisi.toLowerCase().includes('ringan') ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-rose-50 text-rose-700 border-rose-200')} px-2 py-0.5 rounded-full font-bold text-[10px] border">${item.kondisi}</span></td>
+                    <td class="py-3 px-4 text-center"><span class="${item.status.toLowerCase().includes('pinjam') ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'} px-2 py-0.5 rounded-full font-bold text-[10px] border">${item.status}</span></td>
+                    <td class="py-3 px-4 text-center space-x-1 whitespace-nowrap">${actionButtons}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function setQuickFilter(filterType) {
+            activeQuickFilter = filterType;
+            document.querySelectorAll('.filter-pill').forEach(el => el.classList.remove('active-pill'));
+            document.getElementById('pill-' + filterType).classList.add('active-pill');
+            filterTable();
+        }
+
+        function filterTable() {
+            const query = document.getElementById('tableSearch').value.toLowerCase();
+            const selectedSeksi = document.getElementById('filterSeksiDropdown').value.toLowerCase();
+
+            const filtered = assetData.filter(item => {
+                const matchText = 
+                    (item.nup || '').toLowerCase().includes(query) || 
+                    (item.namaPerangkat || '').toLowerCase().includes(query) || 
+                    (item.nama || '').toLowerCase().includes(query) || 
+                    (item.seksi || '').toLowerCase().includes(query);
+
+                const matchSeksi = selectedSeksi === '' || (item.seksi || '').toLowerCase().includes(selectedSeksi);
+
+                let matchPill = true;
+                const cond = (item.kondisi || '').toLowerCase();
+                const stat = (item.status || '').toLowerCase();
+
+                if (activeQuickFilter === 'baik') {
+                    matchPill = cond.includes('baik');
+                } else if (activeQuickFilter === 'rusak') {
+                    matchPill = cond.includes('rusak');
+                } else if (activeQuickFilter === 'dipinjam') {
+                    matchPill = stat.includes('pinjam');
+                }
+
+                return matchText && matchSeksi && matchPill;
+            });
+
+            renderTable(filtered);
+        }
+
+        function renderSubTables() {
+            const pinjamBody = document.getElementById('peminjamanTableBody');
+            if (pinjamBody) {
+                pinjamBody.innerHTML = '';
+                const listDipinjam = assetData.filter(item => (item.status || '').toLowerCase().includes('pinjam'));
+                
+                if (listDipinjam.length === 0) {
+                    pinjamBody.innerHTML = `<tr><td colspan="6" class="text-center py-10 text-slate-400 font-bold">Tidak ada aset yang sedang dipinjam saat ini.</td></tr>`;
+                } else {
+                    const today = new Date();
+                    today.setHours(0,0,0,0);
+
+                    listDipinjam.forEach((item, index) => {
+                        let isOverdue = false;
+                        let overdueText = '';
+
+                        if (item.tenggatKembali) {
+                            const tenggatDate = new Date(item.tenggatKembali);
+                            tenggatDate.setHours(0,0,0,0);
+                            const diffTime = tenggatDate - today;
+                            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+                            if (diffDays < 0) {
+                                isOverdue = true;
+                                overdueText = `<span class="bg-rose-100 text-rose-800 border border-rose-300 px-2 py-0.5 rounded-lg font-extrabold text-[9px] block mt-1">Terlambat ${Math.abs(diffDays)} Hr</span>`;
+                            } else if (diffDays === 0) {
+                                overdueText = `<span class="bg-amber-100 text-amber-800 border border-amber-300 px-2 py-0.5 rounded-lg font-extrabold text-[9px] block mt-1">Tenggat Hari Ini</span>`;
+                            } else {
+                                overdueText = `<span class="bg-blue-50 text-blue-700 border border-blue-200 px-2 py-0.5 rounded-lg font-bold text-[9px] block mt-1">Sisa ${diffDays} hari</span>`;
+                            }
+                        }
+
+                        const tr = document.createElement('tr');
+                        tr.className = isOverdue ? "bg-rose-50/60 hover:bg-rose-100/50 border-b border-rose-100 transition" : "hover:bg-slate-50 border-b border-slate-100 transition";
+                        
+                        tr.innerHTML = `
+                            <td class="py-3 px-4 font-bold text-slate-500 text-center">${index + 1}</td>
+                            <td class="py-3 px-4 font-mono text-blue-900 font-extrabold truncate">${item.nup}</td>
+                            <td class="py-3 px-4 font-bold text-slate-900 truncate">${item.namaPerangkat || item.nama}</td>
+                            <td class="py-3 px-4 font-medium text-slate-700 truncate">${item.seksi}</td>
+                            <td class="py-3 px-4 font-bold text-slate-700 text-[11px]">📅 ${item.tanggalPinjam || '-'} <br>⏳ ${item.tenggatKembali || '-'}</td>
+                            <td class="py-3 px-4 text-center">
+                                <span class="bg-amber-50 text-amber-700 border border-amber-200 px-2.5 py-0.5 rounded-full font-bold text-[10px]">${item.status}</span>
+                                ${overdueText}
+                            </td>
+                        `;
+                        pinjamBody.appendChild(tr);
+                    });
+                }
+            }
+
+            const servisBody = document.getElementById('pemeliharaanTableBody');
+            if (servisBody) {
+                servisBody.innerHTML = '';
+                const listRusak = assetData.filter(item => (item.kondisi || '').toLowerCase().includes('rusak'));
+                if (listRusak.length === 0) {
+                    servisBody.innerHTML = `<tr><td colspan="6" class="text-center py-10 text-slate-400 font-bold">Semua aset dalam kondisi Baik. Tidak ada antrean servis.</td></tr>`;
+                } else {
+                    listRusak.forEach((item, index) => {
+                        const tr = document.createElement('tr');
+                        tr.className = "hover:bg-slate-50 border-b border-slate-100 transition";
+                        tr.innerHTML = `
+                            <td class="py-3 px-4 font-bold text-slate-500 text-center">${index + 1}</td>
+                            <td class="py-3 px-4 font-mono text-blue-900 font-extrabold truncate">${item.nup}</td>
+                            <td class="py-3 px-4 font-bold text-slate-900 truncate">${item.namaPerangkat || item.nama}</td>
+                            <td class="py-3 px-4 font-medium text-slate-700 truncate">${item.nama} (${item.kategori})</td>
+                            <td class="py-3 px-4 font-medium text-slate-700 truncate">${item.seksi}</td>
+                            <td class="py-3 px-4 text-center"><span class="${item.kondisi.toLowerCase().includes('ringan') ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-rose-50 text-rose-700 border-rose-200'} px-2.5 py-0.5 rounded-full font-bold text-[10px] border">${item.kondisi}</span></td>
+                        `;
+                        servisBody.appendChild(tr);
+                    });
+                }
+            }
+        }
+
+        function openModalTambah() {
+            if (currentUser && currentUser.role !== 'admin') return;
+            document.getElementById('editIndex').value = "-1";
+            document.getElementById('modalTitle').innerHTML = `<i class="fa-solid fa-plus text-blue-400"></i> Tambah Aset BMN Baru`;
+            document.getElementById('assetForm').reset();
+            document.getElementById('assetModal').classList.remove('hidden');
+        }
+
+        function openModalEdit(index) {
+            if (currentUser && currentUser.role !== 'admin') return;
+            const item = assetData[index];
+            document.getElementById('editIndex').value = index;
+            document.getElementById('modalTitle').innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-400"></i> Edit Data Aset BMN`;
+            
+            document.getElementById('formNup').value = item.nup || '';
+            document.getElementById('formNamaPerangkat').value = item.namaPerangkat || '';
+            document.getElementById('formNama').value = item.nama || '';
+            document.getElementById('formKategori').value = item.kategori || '';
+            document.getElementById('formLokasi').value = item.lokasi || '';
+            document.getElementById('formSeksi').value = item.seksi || '';
+            document.getElementById('formKondisi').value = item.kondisi || 'Baik';
+            document.getElementById('formStatus').value = item.status || 'Kantor';
+            document.getElementById('formTglPinjam').value = item.tanggalPinjam || '';
+            document.getElementById('formTglKembali').value = item.tenggatKembali || '';
+            
+            document.getElementById('assetModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('assetModal').classList.add('hidden');
+        }
+
+        function saveAsset(event) {
+            event.preventDefault();
+            const idx = parseInt(document.getElementById('editIndex').value);
+            const newItem = {
+                nup: document.getElementById('formNup').value,
+                namaPerangkat: document.getElementById('formNamaPerangkat').value,
+                nama: document.getElementById('formNama').value,
+                kategori: document.getElementById('formKategori').value,
+                lokasi: document.getElementById('formLokasi').value,
+                seksi: document.getElementById('formSeksi').value,
+                kondisi: document.getElementById('formKondisi').value,
+                status: document.getElementById('formStatus').value,
+                tanggalPinjam: document.getElementById('formTglPinjam').value,
+                tenggatKembali: document.getElementById('formTglKembali').value
+            };
+
+            if (idx === -1) {
+                assetData.push(newItem);
+                showAlert('Aset Ditambahkan!', `Barang "${newItem.namaPerangkat || newItem.nama}" berhasil disimpan.`);
+            } else {
+                assetData[idx] = newItem;
+                showAlert('Data Diperbarui!', `Perubahan NO BMN ${newItem.nup} tersimpan.`);
+            }
+
+            saveAssetDataToStorage();
+            closeModal();
+            refreshDashboard();
+        }
+
+        function deleteAsset(index) {
+            const item = assetData[index];
+            if (confirm(`Yakin ingin menghapus aset NO BMN ${item.nup}?`)) {
+                assetData.splice(index, 1);
+                saveAssetDataToStorage();
+                showAlert('Aset Dihapus', `Data berhasil dihapus.`);
+                refreshDashboard();
+            }
+        }
+
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const json = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]]);
+                    if (json.length > 0) {
+                        let newList = [];
+                        json.forEach((row, idx) => {
+                            newList.push({
+                                nup: (row['NO BMN'] || row['NUP'] || row['No BMN'] || `BMN-${idx+1}`).toString().trim(),
+                                namaPerangkat: (row['Nama Perangkat'] || row['Perangkat'] || '-').toString().trim(),
+                                nama: (row['Jenis Barang'] || row['Jenis Barang / Kategori'] || row['Nama Barang'] || 'Barang').toString().trim(),
+                                kategori: (row['Merk'] || row['Brand'] || 'Lainnya').toString().trim(),
+                                lokasi: (row['Lokasi'] || row['Lokasi Aset'] || '-').toString().trim(),
+                                seksi: (row['Seksi'] || row['Seksi / Penanggung Jawab'] || 'TIM IPDTI').toString().trim(),
+                                kondisi: (row['Kondisi'] || 'Baik').toString().trim(),
+                                status: (row['Status'] || 'Kantor').toString().trim(),
+                                tanggalPinjam: (row['Tanggal Pinjam'] || '').toString().trim(),
+                                tenggatKembali: (row['Tenggat Kembali'] || '').toString().trim()
+                            });
+                        });
+                        assetData = newList;
+                        saveAssetDataToStorage();
+                        refreshDashboard();
+                        showAlert('Impor Sukses!', `Berhasil memuat ${newList.length} data dari file Excel.`);
+                    }
+                } catch (err) {
+                    alert("Gagal membaca file Excel. Pastikan format kolom sesuai.");
+                }
+                event.target.value = '';
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function generateQR(nup, nama) {
+            document.getElementById('qrcode').innerHTML = "";
+            new QRCode(document.getElementById('qrcode'), { text: nup, width: 130, height: 130 });
+            document.getElementById('qrNupText').innerText = nup;
+            document.getElementById('qrNamaText').innerText = nama;
+            document.getElementById('qrModal').classList.remove('hidden');
+        }
+
+        function showAlert(title, desc) {
+            document.getElementById('alertTitle').innerText = title;
+            document.getElementById('alertDesc').innerText = desc;
+            document.getElementById('alertBox').classList.remove('hidden');
+        }
+
+        function downloadExcelExport() {
+            const exportData = assetData.map(item => ({
+                "NO BMN": item.nup, "Nama Perangkat": item.namaPerangkat || '-', "Jenis Barang": item.nama, "Merk": item.kategori,
+                "Lokasi": item.lokasi, "Seksi": item.seksi, "Kondisi": item.kondisi, "Status": item.status,
+                "Tanggal Pinjam": item.tanggalPinjam || '', "Tenggat Kembali": item.tenggatKembali || ''
+            }));
+            const ws = XLSX.utils.json_to_sheet(exportData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Master_Aset_BPS");
+            XLSX.writeFile(wb, "Data_Aset_BPS.xlsx");
+        }
+    </script>
+</body>
+</html>
